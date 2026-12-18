@@ -1,47 +1,45 @@
-# TP4 — Réponses
+﻿# TP4 — Réponses
 
-**Nom Prénom :**
+**Nom Prénom :** À compléter
 
-> Répondez sous chaque question. Si vous avez utilisé `scripts/rattrapage-npm.sh`, indiquez-le ici :
+## Partie 1 — Dépôts npm
 
-## Partie 1 — Les dépôts npm
+**Q1.** `npm-proxy` met en cache npmjs.org ; `npm-hosted` stocke nos paquets ; `npm-group` regroupe les deux. Les clients lisent via `npm-group`.
 
-**Q1.** En une phrase chacun : à quoi servent `npm-proxy`, `npm-hosted` et `npm-group` ? Lequel des trois les clients (npm, le build Docker) connaissent-ils ?
+**Q2.** L'ordre donne priorité au dépôt listé en premier. `npm-hosted` doit précéder le proxy pour servir notre paquet interne avant un éventuel paquet public du même nom.
 
-**Q2.** Pourquoi l'ordre des membres de `npm-group` compte-t-il ? Que se passerait-il si un paquet `@devops2/cours-utils` était aussi publié sur npmjs.org ?
-
-**Q3.** Pourquoi publier avec l'utilisateur `deployer` plutôt qu'avec `admin` ? Pourquoi active-t-on la lecture anonyme ?
+**Q3.** `deployer` limite les droits de publication ; `admin` reste réservé à l'administration. La lecture anonyme permet aux builds de télécharger les paquets sans identifiants.
 
 ## Partie 2 — Consommer via le group
 
-**Q4.** Après le `npm ci`, que contient `npm-proxy` ? Pourquoi le `package-lock.json` n'a-t-il pas changé alors que les paquets viennent désormais de Nexus ?
+**Q4.** Le proxy met en cache les dépendances téléchargées. Le lockfile ne change pas, car les versions et intégrités restent identiques.
 
-**Q5.** Demain, npmjs.org est indisponible. Que se passe-t-il au prochain `npm ci` du front ? Et pour un paquet que personne n'a encore téléchargé via votre Nexus ?
+**Q5.** Les paquets déjà en cache restent disponibles. Un paquet jamais mis en cache ne peut pas être téléchargé si npmjs.org est indisponible.
 
-**Q6.** Pourquoi `frontend/.npmrc` est-il commité ? Pourquoi le build Docker du front n'a-t-il besoin d'aucun secret ?
+**Q6.** `.npmrc` indique le registre, sans secret. Le build lit anonymement ; il n'a pas besoin des identifiants de publication.
 
-## Partie 3 — Publier un paquet interne
+## Partie 3 — Paquet interne
 
-**Q7.** À quoi servent les champs `files` et `publishConfig` ? Que se passerait-il au `npm publish` sans `publishConfig` ?
+**Q7.** `files` limite le contenu publié à `dist`. `publishConfig` cible `npm-hosted` ; sans lui, npm utiliserait le registre par défaut (`npm-group`).
 
-**Q8.** Recopiez le message obtenu à la seconde publication de 0.1.0. Pourquoi Nexus refuse-t-il ? Quel problème cela évite-t-il pour ceux qui ont déjà installé 0.1.0 (pensez au lockfile) ?
+**Q8.** Message observé : à recopier après publication. Nexus refuse la republication, car `npm-hosted` interdit le remplacement d'une version. Cela garantit que `0.1.0` garde le même contenu pour tous les lockfiles.
 
-**Q9.** Pourquoi la version 0.2.0, et pas 0.1.1 ni 1.0.0 ?
+**Q9.** `0.2.0` marque l'ajout d'une fonctionnalité en version mineure. `0.1.1` serait un correctif ; `1.0.0` annoncerait une API stable.
 
-**Q10.** Quelles versions la plage `^0.2.0` accepte-t-elle ? Si vous publiez 0.2.1 puis 0.3.0, lesquelles le front prendra-t-il au prochain `npm install` ? Et au prochain `npm ci` ?
+**Q10.** `^0.2.0` accepte `>=0.2.0` et `<0.3.0`. `npm install` peut prendre `0.2.1`, mais pas `0.3.0`. `npm ci` installe la version exacte du lockfile.
 
-**Q11.** Où se trouve `NPM_AUTH` et pourquoi n'apparaît-il jamais dans Git ? Que faut-il faire si un jeton a été commité par erreur ?
+**Q11.** `NPM_AUTH` reste dans le `.env` ignoré par Git. Si le jeton est publié, il faut le révoquer et le remplacer.
 
-## Partie 4 — L'image Docker
+## Partie 4 — Image Docker
 
-**Q12.** Décomposez `localhost:8082/cours-frontend:1.0.0` (registre, dépôt, tag). Pourquoi pousse-t-on sur le port 8082 et tire-t-on sur le port 8083 ?
+**Q12.** Registre : `localhost:8082` ; dépôt : `cours-frontend` ; tag : `1.0.0`. Le port 8082 sert à publier dans le hosted ; 8083 sert à tirer via le group.
 
-**Q13.** Recopiez le digest obtenu au push et celui obtenu au pull. Sont-ils identiques ? Que garantit le digest que le tag ne garantit pas ?
+**Q13.** Digest push : à recopier. Digest pull : à recopier. Ils doivent être identiques : le digest identifie le contenu, contrairement au tag qui peut changer.
 
-**Q14.** Pourquoi ne publie-t-on jamais une image sous le seul tag `latest` pour la déployer ?
+**Q14.** `latest` est modifiable et ne précise pas la version. Un tag versionné rend le déploiement reproductible.
 
-**Q15.** Pourquoi Docker accepte-t-il ici de parler à Nexus en HTTP ? Que faudrait-il pour un Nexus partagé par toute une équipe ?
+**Q15.** Docker autorise HTTP pour un registre local. Pour une équipe, il faut HTTPS avec un certificat de confiance.
 
 ## Partie 5 — Synthèse
 
-**Q16.** « Build once, deploy many » : pour l'image du front, qu'est-ce qui est construit une seule fois, où est-ce stocké, et comment le `docker-compose.yml` le déploie-t-il ? Citez deux étapes de ce TP qu'un serveur d'intégration continue (séance 6) devrait automatiser.
+**Q16.** L'image `cours-frontend:1.0.0` est construite une fois et stockée dans Nexus. Compose la déploie depuis le group sans la reconstruire. La CI devrait automatiser les tests et la publication des paquets ou images.
